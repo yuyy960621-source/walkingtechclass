@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>浦东科协 · 行走的科技党课·数字地图</title>
+  <!-- 引入 Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 引入思源黑体 / Inter 字体优化中文显示 -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Noto+Sans+SC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body, html {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      font-family: 'Noto Sans SC', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #050b1f;
+      overflow: hidden;
+    }
+
+    /* 主容器：适配移动端全屏及桌面端居中模拟手机竖屏 */
+    .h5-viewport {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: 480px;
+      margin: 0 auto;
+      background: radial-gradient(circle at 12% 10%, rgba(196, 28, 36, 0.78) 0%, rgba(110, 18, 42, 0.45) 28%, transparent 55%),
+                  radial-gradient(circle at 88% 18%, rgba(28, 92, 224, 0.65) 0%, transparent 50%),
+                  linear-gradient(155deg, #2d0919 0%, #091b4c 42%, #07226b 75%, #041138 100%);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 0 50px rgba(0, 0, 0, 0.85);
+    }
+
+    /* 科技网格背景层 */
+    .tech-grid-bg {
+      position: absolute;
+      inset: 0;
+      background-image: 
+        linear-gradient(rgba(56, 189, 248, 0.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(56, 189, 248, 0.08) 1px, transparent 1px);
+      background-size: 26px 26px;
+      mask-image: radial-gradient(ellipse at center, black 40%, transparent 90%);
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    /* 金色渐变发光大标题 */
+    .gold-title-text {
+      background: linear-gradient(180deg, #FFF7CC 0%, #FFD54F 48%, #F59E0B 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 3px 10px rgba(245, 158, 11, 0.45));
+    }
+
+    /* 红色虚线流动动画 */
+    @keyframes dashFlow {
+      to {
+        stroke-dashoffset: -36;
+      }
+    }
+    .route-dash-anim {
+      animation: dashFlow 1.4s linear infinite;
+    }
+
+    /* 旗帜打卡点脉冲光圈 */
+    @keyframes pulseRing {
+      0% {
+        transform: scale(0.7);
+        opacity: 0.9;
+      }
+      100% {
+        transform: scale(2.2);
+        opacity: 0;
+      }
+    }
+    .flag-pulse {
+      transform-origin: center;
+      transform-box: fill-box;
+      animation: pulseRing 2s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+    }
+
+    /* 旗帜轻柔飘动 */
+    @keyframes flagWave {
+      0%, 100% { transform: skewY(0deg); }
+      50% { transform: skewY(-4deg); }
+    }
+    .flag-cloth {
+      transform-origin: left center;
+      transform-box: fill-box;
+      animation: flagWave 2.4s ease-in-out infinite;
+    }
+
+    /* 卫星漂浮 */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-6px) rotate(2deg); }
+    }
+    .satellite-float {
+      animation: floatSlow 4s ease-in-out infinite;
+    }
+
+    /* 玻璃拟态卡片 */
+    .glass-panel {
+      background: linear-gradient(145deg, rgba(13, 31, 77, 0.88) 0%, rgba(8, 19, 52, 0.94) 100%);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(96, 165, 250, 0.35);
+      box-shadow: 0 20px 45px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+    }
+
+    /* 弹窗过渡动画 */
+    .modal-backdrop {
+      transition: opacity 0.28s ease;
+    }
+    .modal-card {
+      transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.28s ease;
+    }
+    .modal-hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .modal-hidden .modal-card {
+      transform: translateY(28px) scale(0.95);
+      opacity: 0;
+    }
+
+    /* 地标可点击交互反馈 */
+    .map-hotspot {
+      cursor: pointer;
+      transition: filter 0.25s ease;
+    }
+    .map-hotspot:hover, .map-hotspot:active {
+      filter: drop-shadow(0 0 10px rgba(250, 204, 21, 0.85));
+    }
+
+    /* 音频音波动画 */
+    @keyframes eqBar {
+      0%, 100% { height: 4px; }
+      50% { height: 14px; }
+    }
+    .eq-playing span:nth-child(1) { animation: eqBar 0.6s ease-in-out infinite 0.0s; }
+    .eq-playing span:nth-child(2) { animation: eqBar 0.6s ease-in-out infinite 0.2s; }
+    .eq-playing span:nth-child(3) { animation: eqBar 0.6s ease-in-out infinite 0.4s; }
+  </style>
+</head>
+<body>
+
+<div class="h5-viewport" id="app">
+  <!-- 科技网格背景 -->
+  <div class="tech-grid-bg"></div>
+
+  <!-- 动态粒子与二进制数字流 Canvas -->
+  <canvas id="bgCanvas" class="absolute inset-0 w-full h-full pointer-events-none z-0"></canvas>
+
+  <!-- 顶部状态与标题区 -->
+  <header class="relative z-10 pt-5 px-4 text-center flex-shrink-0">
+    <!-- 顶部工具栏：打卡进度 & 科技音效开关 -->
+    <div class="flex items-center justify-between mb-2">
+      <div id="progressBadge" onclick="openCertModal()" class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-amber-400/40 backdrop-blur-md cursor-pointer active:scale-95 transition">
+        <span class="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
+        <span class="text-xs font-medium text-amber-200">打卡进度 <strong id="progressText" class="text-white font-bold">0/4</strong></span>
+      </div>
+
+      <button id="audioToggleBtn" onclick="toggleAudio()" class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-sky-400/30 text-sky-200 text-xs backdrop-blur-md active:scale-95 transition" title="切换科技氛围音效">
+        <div id="eqIcon" class="flex items-end gap-0.5 h-3.5">
+          <span class="w-0.5 h-1.5 bg-sky-300 rounded-full"></span>
+          <span class="w-0.5 h-2.5 bg-sky-300 rounded-full"></span>
+          <span class="w-0.5 h-1.5 bg-sky-300 rounded-full"></span>
+        </div>
+        <span id="audioLabel">音效</span>
+      </button>
+    </div>
+
+    <!-- 主标题与金色副标题 -->
+    <div class="mt-1">
+      <div class="inline-flex items-center gap-2 mb-0.5">
+        <span class="h-[1px] w-6 bg-gradient-to-r from-transparent to-red-400"></span>
+        <h2 class="text-white text-xl sm:text-2xl font-extrabold tracking-[0.18em] drop-shadow-[0_2px_8px_rgba(220,38,38,0.8)]">
+          浦东科协
+        </h2>
+        <span class="h-[1px] w-6 bg-gradient-to-l from-transparent to-red-400"></span>
+      </div>
+      <h1 class="gold-title-text text-2xl sm:text-[27px] font-black tracking-wider leading-tight">
+        行走的科技党课·数字地图
+      </h1>
+      <p class="text-[11px] text-sky-200/80 tracking-widest mt-1">
+        点击地图红旗或地标 · 开启红色科创研学之旅
+      </p>
+    </div>
+  </header>
+
+  <!-- 中央全息立体数字地图核心区 -->
+  <main class="relative z-10 flex-1 flex items-center justify-center px-2 overflow-hidden">
+    <!-- 响应式矢量全息地图 SVG -->
+    <svg id="holoMapSvg" viewBox="0 0 420 510" class="w-full h-full max-h-[68vh] drop-shadow-[0_12px_28px_rgba(0,0,0,0.65)]" preserveAspectRatio="xMidYMid meet">
+      <defs>
+        <!-- 全息折叠地图底面渐变 -->
+        <linearGradient id="mapFoldLeft" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#143a8f" stop-opacity="0.92" />
+          <stop offset="100%" stop-color="#091d52" stop-opacity="0.95" />
+        </linearGradient>
+        <linearGradient id="mapFoldMid" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#1e4fb8" stop-opacity="0.92" />
+          <stop offset="100%" stop-color="#0c266b" stop-opacity="0.95" />
+        </linearGradient>
+        <linearGradient id="mapFoldRight" x1="100%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#1642a3" stop-opacity="0.92" />
+          <stop offset="100%" stop-color="#081a4a" stop-opacity="0.95" />
+        </linearGradient>
+
+        <!-- 手机全息投射光束渐变 -->
+        <linearGradient id="holoBeam" x1="50%" y1="100%" x2="50%" y2="0%">
+          <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.65" />
+          <stop offset="45%" stop-color="#38bdf8" stop-opacity="0.18" />
+          <stop offset="100%" stop-color="#38bdf8" stop-opacity="0" />
+        </linearGradient>
+
+        <!-- 红色发光路线滤镜 -->
+        <filter id="redGlow" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="3.5" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+
+        <!-- 青色全息边框发光 -->
+        <filter id="cyanGlow" x="-20%" y="-20%" width="140%" height="140%">
+          <feGaussianBlur stdDeviation="2.5" result="blur" />
+          <feMerge>
+            <feMergeNode in="blur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
+
+        <!-- 建筑立体渐变 -->
+        <linearGradient id="buildingGold" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stop-color="#f3e5ab" />
+          <stop offset="100%" stop-color="#c4a76c" />
+        </linearGradient>
+        <linearGradient id="towerBlue" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="#93c5fd" />
+          <stop offset="100%" stop-color="#1d4ed8" />
+        </linearGradient>
+      </defs>
+
+      <!-- 1. 卫星轨道与漂浮卫星（右上角） -->
+      <g class="satellite-float" transform="translate(332, 36)">
+        <ellipse cx="18" cy="18" rx="44" ry="14" transform="rotate(-24 18 18)" fill="none" stroke="rgba(125,211,252,0.3)" stroke-width="1" stroke-dasharray="3 3" />
+        <!-- 卫星主体 -->
+        <g transform="rotate(-28 18 18)">
+          <rect x="12" y="10" width="12" height="16" rx="2" fill="#e2e8f0" stroke="#38bdf8" stroke-width="1" />
+          <!-- 太阳能帆板 -->
+          <rect x="-8" y="13" width="18" height="10" rx="1" fill="#0284c7" stroke="#7dd3fc" stroke-width="0.8" />
+          <line x1="-2" y1="13" x2="-2" y2="23" stroke="#7dd3fc" stroke-width="0.6" />
+          <line x1="4" y1="13" x2="4" y2="23" stroke="#7dd3fc" stroke-width="0.6" />
+          <rect x="26" y="13" width="18" height="10" rx="1" fill="#0284c7" stroke="#7dd3fc" stroke-width="0.8" />
+          <line x1="32" y1="13" x2="32" y2="23" stroke="#7dd3fc" stroke-width="0.6" />
+          <line x1="38" y1="13" x2="38" y2="23" stroke="#7dd3fc" stroke-width="0.6" />
+          <!-- 信号波纹 -->
+          <path d="M13,29 Q18,34 23,29" fill="none" stroke="#38bdf8" stroke-width="1.3" stroke-linecap="round" />
+          <path d="M10,33 Q18,40 26,33" fill="none" stroke="#38bdf8" stroke-width="1.1" stroke-linecap="round" opacity="0.7" />
+        </g>
+      </g>
+
+      <!-- 2. 三折立体全息数字地图底板 -->
+      <g filter="url(#cyanGlow)">
+        <!-- 左折页 -->
+        <polygon points="48,72 152,92 136,368 22,382" fill="url(#mapFoldLeft)" stroke="#38bdf8" stroke-width="1.5" />
+        <!-- 中折页 -->
+        <polygon points="152,92 268,72 284,382 136,368" fill="url(#mapFoldMid)" stroke="#60a5fa" stroke-width="1.5" />
+        <!-- 右折页 -->
+        <polygon points="268,72 374,94 398,382 284,382" fill="url(#mapFoldRight)" stroke="#38bdf8" stroke-width="1.5" />
+
+        <!-- 折痕高光线 -->
+        <line x1="152" y1="92" x2="136" y2="368" stroke="#7dd3fc" stroke-width="1.8" opacity="0.75" />
+        <line x1="268" y1="72" x2="284" y2="382" stroke="#7dd3fc" stroke-width="1.8" opacity="0.75" />
+      </g>
+
+      <!-- 地图内部浦东版图轮廓与科技网格线 -->
+      <g opacity="0.55">
+        <path d="M75,130 Q145,112 205,135 T335,145 L355,280 Q290,320 215,310 T70,295 Z" fill="#0ea5e9" fill-opacity="0.16" stroke="#38bdf8" stroke-width="1.2" />
+        <path d="M110,165 L310,165 M95,215 L325,215 M85,265 L335,265" stroke="#38bdf8" stroke-width="0.6" stroke-dasharray="4 4" />
+        <path d="M125,115 L115,335 M210,105 L210,345 M295,115 L305,335" stroke="#38bdf8" stroke-width="0.6" stroke-dasharray="4 4" />
+      </g>
+
+      <!-- ========================================================= -->
+      <!-- 地标 1：上海浦东展览馆（左上） -->
+      <!-- ========================================================= -->
+      <g class="map-hotspot" onclick="openStationModal(0)">
+        <!-- 绿地底座 -->
+        <ellipse cx="122" cy="134" rx="58" ry="24" fill="#059669" opacity="0.75" stroke="#34d399" stroke-width="1" />
+        <!-- 建筑主体（等距立体风格） -->
+        <polygon points="82,118 122,102 162,118 122,134" fill="#fef3c7" />
+        <polygon points="82,118 122,134 122,150 82,134" fill="#d6c294" />
+        <polygon points="122,134 162,118 162,134 122,150" fill="#b89f6d" />
+        <!-- 门廊立柱细节 -->
+        <line x1="94" y1="124" x2="94" y2="138" stroke="#78350f" stroke-width="2" />
+        <line x1="103" y1="128" x2="103" y2="142" stroke="#78350f" stroke-width="2" />
+        <line x1="112" y1="131" x2="112" y2="145" stroke="#78350f" stroke-width="2" />
+        <!-- 屋顶小国旗 -->
+        <line x1="122" y1="112" x2="122" y2="92" stroke="#f8fafc" stroke-width="1.5" />
+        <polygon points="122,92 138,96 122,101" fill="#ef4444" />
+        <!-- 绿化树丛 -->
+        <circle cx="78" cy="132" r="6" fill="#10b981" />
+        <circle cx="88" cy="138" r="7" fill="#059669" />
+        <circle cx="100" cy="144" r="6" fill="#10b981" />
+
+        <!-- 站点标题标签（还原原图左上位置） -->
+        <g transform="translate(16, 40)">
+          <rect x="0" y="0" width="114" height="38" rx="6" fill="rgba(15, 23, 42, 0.72)" stroke="rgba(251, 191, 36, 0.45)" stroke-width="1" />
+          <text x="57" y="15" text-anchor="middle" fill="#fde047" font-size="11" font-weight="700">【第一站】</text>
+          <text x="57" y="31" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="700">上海浦东展览馆</text>
+        </g>
+      </g>
+
+      <!-- ========================================================= -->
+      <!-- 地标 2：张江科学城（右上） -->
+      <!-- ========================================================= -->
+      <g class="map-hotspot" onclick="openStationModal(1)">
+        <!-- 科技芯片底座网格 -->
+        <polygon points="256,188 308,166 360,188 308,210" fill="rgba(14, 165, 233, 0.25)" stroke="#38bdf8" stroke-width="1.2" />
+        <!-- 摩天科研双子楼 -->
+        <rect x="294" y="116" width="18" height="68" rx="1" fill="url(#towerBlue)" stroke="#bae6fd" stroke-width="0.9" />
+        <line x1="299" y1="122" x2="299" y2="178" stroke="#e0f2fe" stroke-width="0.7" stroke-dasharray="2 2" />
+        <line x1="306" y1="122" x2="306" y2="178" stroke="#e0f2fe" stroke-width="0.7" stroke-dasharray="2 2" />
+
+        <rect x="274" y="136" width="16" height="50" rx="1" fill="#2563eb" stroke="#93c5fd" stroke-width="0.8" />
+        <rect x="316" y="142" width="15" height="44" rx="1" fill="#1d4ed8" stroke="#93c5fd" stroke-width="0.8" />
+        <!-- 芯片齿轮全息图标 -->
+        <circle cx="338" cy="148" r="10" fill="rgba(2, 132, 199, 0.5)" stroke="#38bdf8" stroke-width="1" />
+        <circle cx="338" cy="148" r="4" fill="none" stroke="#fde047" stroke-width="1.2" />
+
+        <!-- 站点标题标签（还原原图右上位置） -->
+        <g transform="translate(298, 86)">
+          <rect x="0" y="0" width="106" height="38" rx="6" fill="rgba(15, 23, 42, 0.72)" stroke="rgba(56, 189, 248, 0.5)" stroke-width="1" />
+          <text x="53" y="15" text-anchor="middle" fill="#fde047" font-size="11" font-weight="700">【第二站】</text>
+          <text x="53" y="31" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="700">张江科学城</text>
+        </g>
+      </g>
+
+      <!-- ========================================================= -->
+      <!-- 地标 3：上海天文馆（左下） -->
+      <!-- ========================================================= -->
+      <g class="map-hotspot" onclick="openStationModal(2)">
+        <!-- 星轨光环 -->
+        <ellipse cx="116" cy="264" rx="54" ry="26" transform="rotate(-14 116 264)" fill="none" stroke="#f472b6" stroke-width="1.2" opacity="0.85" />
+        <ellipse cx="116" cy="264" rx="44" ry="20" transform="rotate(12 116 264)" fill="none" stroke="#38bdf8" stroke-width="1.2" opacity="0.85" />
+        <!-- 环形主体建筑 -->
+        <ellipse cx="116" cy="268" rx="32" ry="18" fill="#1e3a8a" stroke="#93c5fd" stroke-width="1.5" />
+        <ellipse cx="116" cy="262" rx="30" ry="16" fill="#60a5fa" stroke="#e0f2fe" stroke-width="1.2" />
+        <ellipse cx="116" cy="262" rx="16" ry="8" fill="#0f172a" />
+        <!-- 中央天体发光球体 -->
+        <circle cx="116" cy="259" r="7.5" fill="#fbbf24" filter="url(#redGlow)" />
+        <!-- 轨道小行星 -->
+        <circle cx="72" cy="256" r="3" fill="#c084fc" />
+        <circle cx="158" cy="272" r="2.5" fill="#38bdf8" />
+
+        <!-- 站点标题标签（还原原图左下位置） -->
+        <g transform="translate(36, 314)">
+          <rect x="0" y="0" width="106" height="38" rx="6" fill="rgba(15, 23, 42, 0.72)" stroke="rgba(56, 189, 248, 0.5)" stroke-width="1" />
+          <text x="53" y="15" text-anchor="middle" fill="#fde047" font-size="11" font-weight="700">【第三站】</text>
+          <text x="53" y="31" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="700">上海天文馆</text>
+        </g>
+      </g>
+
+      <!-- ========================================================= -->
+      <!-- 地标 4：中国航海博物馆（右下） -->
+      <!-- ========================================================= -->
+      <g class="map-hotspot" onclick="openStationModal(3)">
+        <!-- 海洋波浪底座 -->
+        <polygon points="248,302 315,276 382,304 315,334" fill="#0284c7" opacity="0.7" stroke="#38bdf8" stroke-width="1.2" />
+        <!-- 博物馆底座建筑 -->
+        <polygon points="278,295 318,280 356,296 318,312" fill="#e2e8f0" />
+        <polygon points="278,295 318,312 318,322 278,305" fill="#94a3b8" />
+        <polygon points="318,312 356,296 356,306 318,322" fill="#64748b" />
+        <!-- 标志性白色双帆造型 -->
+        <path d="M312,296 Q298,255 318,236 Q326,265 318,296 Z" fill="#ffffff" stroke="#cbd5e1" stroke-width="0.8" />
+        <path d="M322,296 Q338,258 324,242 Q318,268 322,296 Z" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="0.8" />
+        <!-- 帆顶红旗 -->
+        <polygon points="318,236 328,239 318,242" fill="#ef4444" />
+        <!-- 前方小帆船点缀 -->
+        <path d="M276,306 L288,306 L284,311 L278,311 Z" fill="#f8fafc" />
+        <polygon points="282,306 282,290 288,304" fill="#ffffff" />
+
+        <!-- 站点标题标签（还原原图右下位置） -->
+        <g transform="translate(274, 340)">
+          <rect x="0" y="0" width="114" height="38" rx="6" fill="rgba(15, 23, 42, 0.72)" stroke="rgba(56, 189, 248, 0.5)" stroke-width="1" />
+          <text x="57" y="15" text-anchor="middle" fill="#fde047" font-size="11" font-weight="700">【第四站】</text>
+          <text x="57" y="31" text-anchor="middle" fill="#ffffff" font-size="11.5" font-weight="700">中国航海博物馆</text>
+        </g>
+      </g>
+
+      <!-- ========================================================= -->
+      <!-- 3. 红色虚线巡礼路线（从底部手机延伸至 ① -> ② -> ③ -> ④） -->
+      <!-- ========================================================= -->
+      <!-- 路线底层发光光晕 -->
+      <path d="M 210,435 C 205,390 255,375 248,332" fill="none" stroke="#ef4444" stroke-width="6" stroke-opacity="0.25" stroke-linecap="round" />
+      <path d="M 248,332 C 215,315 162,315 168,282 C 175,248 242,245 235,212 C 228,180 182,175 184,146" fill="none" stroke="#ef4444" stroke-width="6" stroke-opacity="0.25" stroke-linecap="round" />
+
+      <!-- 动画红色虚线主路径 -->
+      <path d="M 184,146 C 182,175 228,180 235,212 C 242,245 175,248 168,282 C 162,315 215,315 248,332 C 255,375 205,390 210,435"
+            fill="none"
+            stroke="#ff3b30"
+            stroke-width="3.6"
+            stroke-dasharray="7 6"
+            stroke-linecap="round"
+            filter="url(#redGlow)"
+            class="route-dash-anim" />
+
+      <!-- ========================================================= -->
+      <!-- 4. 四个交互式红色旗帜打卡标点（① ② ③ ④） -->
+      <!-- ========================================================= -->
+      <!-- 标点 ① -->
+      <g class="map-hotspot" onclick="openStationModal(0)" transform="translate(184, 146)">
+        <circle cx="0" cy="0" r="10" fill="none" stroke="#ff3b30" stroke-width="2" class="flag-pulse" />
+        <ellipse cx="0" cy="0" rx="9" ry="4.5" fill="#fef08a" stroke="#ef4444" stroke-width="2" />
+        <line x1="0" y1="0" x2="0" y2="-32" stroke="#f8fafc" stroke-width="2.2" stroke-linecap="round" />
+        <g class="flag-cloth">
+          <path d="M0,-32 Q13,-35 26,-31 L26,-16 Q13,-20 0,-17 Z" fill="#dc2626" stroke="#fca5a5" stroke-width="0.8" />
+          <text x="13" y="-21" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="bold">①</text>
+        </g>
+        <!-- 已打卡对勾角标 -->
+        <circle id="check-0" cx="25" cy="-31" r="6" fill="#10b981" stroke="#fff" stroke-width="1" class="hidden" />
+      </g>
+
+      <!-- 标点 ② -->
+      <g class="map-hotspot" onclick="openStationModal(1)" transform="translate(235, 212)">
+        <circle cx="0" cy="0" r="10" fill="none" stroke="#ff3b30" stroke-width="2" class="flag-pulse" style="animation-delay: 0.4s" />
+        <ellipse cx="0" cy="0" rx="9" ry="4.5" fill="#fef08a" stroke="#ef4444" stroke-width="2" />
+        <line x1="0" y1="0" x2="0" y2="-32" stroke="#f8fafc" stroke-width="2.2" stroke-linecap="round" />
+        <g class="flag-cloth" style="animation-delay: 0.3s">
+          <path d="M0,-32 Q13,-35 26,-31 L26,-16 Q13,-20 0,-17 Z" fill="#dc2626" stroke="#fca5a5" stroke-width="0.8" />
+          <text x="13" y="-21" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="bold">②</text>
+        </g>
+        <circle id="check-1" cx="25" cy="-31" r="6" fill="#10b981" stroke="#fff" stroke-width="1" class="hidden" />
+      </g>
+
+      <!-- 标点 ③ -->
+      <g class="map-hotspot" onclick="openStationModal(2)" transform="translate(168, 282)">
+        <circle cx="0" cy="0" r="10" fill="none" stroke="#ff3b30" stroke-width="2" class="flag-pulse" style="animation-delay: 0.8s" />
+        <ellipse cx="0" cy="0" rx="9" ry="4.5" fill="#fef08a" stroke="#ef4444" stroke-width="2" />
+        <line x1="0" y1="0" x2="0" y2="-32" stroke="#f8fafc" stroke-width="2.2" stroke-linecap="round" />
+        <g class="flag-cloth" style="animation-delay: 0.6s">
+          <path d="M0,-32 Q13,-35 26,-31 L26,-16 Q13,-20 0,-17 Z" fill="#dc2626" stroke="#fca5a5" stroke-width="0.8" />
+          <text x="13" y="-21" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="bold">③</text>
+        </g>
+        <circle id="check-2" cx="25" cy="-31" r="6" fill="#10b981" stroke="#fff" stroke-width="1" class="hidden" />
+      </g>
+
+      <!-- 标点 ④ -->
+      <g class="map-hotspot" onclick="openStationModal(3)" transform="translate(248, 332)">
+        <circle cx="0" cy="0" r="10" fill="none" stroke="#ff3b30" stroke-width="2" class="flag-pulse" style="animation-delay: 1.2s" />
+        <ellipse cx="0" cy="0" rx="9" ry="4.5" fill="#fef08a" stroke="#ef4444" stroke-width="2" />
+        <line x1="0" y1="0" x2="0" y2="-32" stroke="#f8fafc" stroke-width="2.2" stroke-linecap="round" />
+        <g class="flag-cloth" style="animation-delay: 0.9s">
+          <path d="M0,-32 Q13,-35 26,-31 L26,-16 Q13,-20 0,-17 Z" fill="#dc2626" stroke="#fca5a5" stroke-width="0.8" />
+          <text x="13" y="-21" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="bold">④</text>
+        </g>
+        <circle id="check-3" cx="25" cy="-31" r="6" fill="#10b981" stroke="#fff" stroke-width="1" class="hidden" />
+      </g>
+
+      <!-- ========================================================= -->
+      <!-- 5. 底部全息手机与指尖触控视觉元素（还原海报底部交互感） -->
+      <!-- ========================================================= -->
+      <g transform="translate(0, 8)">
+        <!-- 全息投射光束 -->
+        <polygon points="182,412 238,412 310,330 110,330" fill="url(#holoBeam)" />
+        <!-- 手机机身 -->
+        <rect x="176" y="405" width="68" height="92" rx="10" fill="#0f172a" stroke="#38bdf8" stroke-width="2" />
+        <!-- 手机屏幕 -->
+        <rect x="181" y="412" width="58" height="78" rx="6" fill="#0284c7" fill-opacity="0.35" />
+        <!-- 屏幕触控涟漪 -->
+        <circle cx="210" cy="435" r="14" fill="rgba(255,255,255,0.22)" />
+        <circle cx="210" cy="435" r="6" fill="#ffffff" />
+        <!-- 手指触控示意 -->
+        <path d="M222,442 Q236,448 258,476 L246,496 Q226,472 215,448 Z" fill="#f1b59c" stroke="#d98a6c" stroke-width="1" />
+        <path d="M176,442 Q154,462 142,496 L174,496 Q176,472 176,456 Z" fill="#e5a085" />
+      </g>
+    </svg>
+  </main>
+
+  <!-- 底部快捷站点切换导航栏 -->
+  <footer class="relative z-10 px-3 pb-4 pt-1 flex-shrink-0">
+    <div class="grid grid-cols-4 gap-1.5 bg-slate-950/75 backdrop-blur-md p-1.5 rounded-2xl border border-sky-400/25 shadow-lg">
+      <button onclick="openStationModal(0)" id="nav-btn-0" class="nav-pill flex flex-col items-center py-2 px-1 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 transition border border-transparent">
+        <span class="text-[10px] font-bold text-amber-300">第一站</span>
+        <span class="text-[11px] font-semibold text-white truncate w-full text-center mt-0.5">浦东展览馆</span>
+      </button>
+      <button onclick="openStationModal(1)" id="nav-btn-1" class="nav-pill flex flex-col items-center py-2 px-1 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 transition border border-transparent">
+        <span class="text-[10px] font-bold text-amber-300">第二站</span>
+        <span class="text-[11px] font-semibold text-white truncate w-full text-center mt-0.5">张江科学城</span>
+      </button>
+      <button onclick="openStationModal(2)" id="nav-btn-2" class="nav-pill flex flex-col items-center py-2 px-1 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 transition border border-transparent">
+        <span class="text-[10px] font-bold text-amber-300">第三站</span>
+        <span class="text-[11px] font-semibold text-white truncate w-full text-center mt-0.5">上海天文馆</span>
+      </button>
+      <button onclick="openStationModal(3)" id="nav-btn-3" class="nav-pill flex flex-col items-center py-2 px-1 rounded-xl bg-white/5 hover:bg-white/10 active:scale-95 transition border border-transparent">
+        <span class="text-[10px] font-bold text-amber-300">第四站</span>
+        <span class="text-[11px] font-semibold text-white truncate w-full text-center mt-0.5">航海博物馆</span>
+      </button>
+    </div>
+  </footer>
+
+  <!-- ========================================================= -->
+  <!-- 站点详情玻璃拟态弹窗 (Modal) -->
+  <!-- ========================================================= -->
+  <div id="stationModal" class="modal-backdrop modal-hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm" onclick="handleBackdropClick(event)">
+    <div class="modal-card glass-panel w-full max-w-[400px] rounded-3xl overflow-hidden text-white relative">
+      <!-- 顶部红蓝光带装饰条 -->
+      <div class="h-1.5 w-full bg-gradient-to-r from-red-600 via-amber-400 to-sky-500"></div>
+
+      <div class="p-5 sm:p-6">
+        <!-- 头部徽章与关闭按钮 -->
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-red-600/30 border border-red-400/50 text-amber-300 text-xs font-bold mb-1.5">
+              <span id="modalStepTag">【第一站】</span>
+              <span>· 科技党课研学点</span>
+            </div>
+            <h3 id="modalTitle" class="text-xl sm:text-2xl font-black tracking-wide text-white">
+              上海浦东展览馆
+            </h3>
+          </div>
+
+          <button onclick="closeStationModal()" class="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-slate-300 active:scale-90 transition" aria-label="关闭弹窗">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- 定制矢量地标插画预览区 -->
+        <div class="my-4 rounded-2xl bg-gradient-to-br from-sky-950/90 to-indigo-950/90 border border-sky-400/25 p-3.5 flex items-center gap-3.5 relative overflow-hidden">
+          <div id="modalIllustration" class="w-16 h-16 rounded-xl bg-sky-500/15 border border-sky-300/30 flex items-center justify-center flex-shrink-0">
+            <!-- 动态注入对应站点图标 -->
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="text-xs text-sky-300 font-semibold mb-1" id="modalSubtitle">精神坐标 · 浦东开发开放窗口</div>
+            <div class="flex flex-wrap gap-1.5" id="modalTags">
+              <!-- 动态标签 -->
+            </div>
+          </div>
+        </div>
+
+        <!-- 100字核心党课简介正文 -->
+        <div class="bg-white/5 rounded-2xl p-4 border border-white/10">
+          <div class="flex items-center justify-between mb-1.5">
+            <span class="text-xs font-bold text-amber-300 flex items-center gap-1">
+              <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20"><path d="M9 4.804A7.968 7.968 0 005.5 4c-1.255 0-2.443.29-3.5.804v10A7.969 7.969 0 015.5 14c1.669 0 3.218.51 4.5 1.385A7.962 7.962 0 0114.5 14c1.255 0 2.443.29 3.5.804v-10A7.968 7.968 0 0014.5 4c-1.255 0-2.443.29-3.5.804V12a1 1 0 11-2 0V4.804z"/></svg>
+              党课导览简介
+            </span>
+            <span id="wordCountBadge" class="text-[10px] text-slate-400">约100字</span>
+          </div>
+          <p id="modalDesc" class="text-[14px] leading-[1.75] text-slate-100 text-justify font-normal">
+            <!-- 站点简介文案 -->
+          </p>
+        </div>
+
+        <!-- 打卡点亮主操作按钮 -->
+        <div class="mt-4">
+          <button id="checkinActionBtn" onclick="toggleCheckinCurrent()" class="w-full py-3 rounded-xl font-bold text-sm tracking-wider flex items-center justify-center gap-2 transition active:scale-98 shadow-lg">
+            <!-- 动态状态文案 -->
+          </button>
+        </div>
+
+        <!-- 底部上一站 / 下一站切换栏 -->
+        <div class="mt-3 pt-3 border-t border-white/10 flex items-center justify-between gap-3">
+          <button onclick="switchStation(-1)" class="flex-1 py-2 px-3 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-semibold text-sky-200 flex items-center justify-center gap-1 active:scale-95 transition">
+            <span>← 上一站</span>
+          </button>
+          <span id="modalIndexIndicator" class="text-xs font-bold text-slate-400">1 / 4</span>
+          <button onclick="switchStation(1)" class="flex-1 py-2 px-3 rounded-xl bg-white/5 hover:bg-white/10 text-xs font-semibold text-sky-200 flex items-center justify-center gap-1 active:scale-95 transition">
+            <span>下一站 →</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 全部打卡完成 · 电子学习纪念徽章弹窗 -->
+  <!-- ========================================================= -->
+  <div id="certModal" class="modal-backdrop modal-hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md" onclick="if(event.target===this) closeCertModal()">
+    <div class="modal-card glass-panel w-full max-w-[380px] rounded-3xl p-6 text-center text-white relative overflow-hidden border-amber-400/50">
+      <div class="absolute -top-16 -right-16 w-40 h-40 bg-amber-500/20 rounded-full blur-2xl pointer-events-none"></div>
+      <div class="absolute -bottom-16 -left-16 w-40 h-40 bg-red-600/20 rounded-full blur-2xl pointer-events-none"></div>
+
+      <div class="w-16 h-16 mx-auto mb-3 rounded-full bg-gradient-to-br from-amber-300 via-amber-500 to-red-600 p-0.5 shadow-[0_0_25px_rgba(245,158,11,0.6)]">
+        <div class="w-full h-full rounded-full bg-slate-900 flex items-center justify-center">
+          <svg class="w-8 h-8 text-amber-400" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M12 2l2.9 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l7.1-1.01L12 2z"/>
+          </svg>
+        </div>
+      </div>
+
+      <h3 class="gold-title-text text-xl font-black tracking-wider">科技党课研学纪念徽章</h3>
+      <p id="certStatusDesc" class="text-xs text-sky-200 mt-1.5 leading-relaxed">
+        您已完成全部 4 处浦东科创地标打卡学习！
+      </p>
+
+      <div class="my-4 p-3.5 rounded-2xl bg-white/5 border border-amber-400/30 text-left space-y-2 text-xs">
+        <div class="flex items-center justify-between">
+          <span class="text-slate-300">第一站 · 上海浦东展览馆</span>
+          <span id="cert-item-0" class="font-bold text-emerald-400">已点亮 ✓</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-slate-300">第二站 · 张江科学城</span>
+          <span id="cert-item-1" class="font-bold text-emerald-400">已点亮 ✓</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-slate-300">第三站 · 上海天文馆</span>
+          <span id="cert-item-2" class="font-bold text-emerald-400">已点亮 ✓</span>
+        </div>
+        <div class="flex items-center justify-between">
+          <span class="text-slate-300">第四站 · 中国航海博物馆</span>
+          <span id="cert-item-3" class="font-bold text-emerald-400">已点亮 ✓</span>
+        </div>
+      </div>
+
+      <p class="text-[11px] text-amber-200/80 mb-4">
+        “传承浦东精神 · 勇担科技自立自强使命”
+      </p>
+
+      <button onclick="closeCertModal()" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-amber-500 text-white font-bold text-sm shadow-lg active:scale-95 transition">
+        继续浏览数字地图
+      </button>
+    </div>
+  </div>
+
+  <!-- 轻提示 Toast -->
+  <div id="toastMsg" class="fixed top-16 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-full bg-slate-900/95 border border-amber-400/50 text-amber-200 text-xs font-semibold shadow-xl opacity-0 pointer-events-none transition-opacity duration-300 whitespace-nowrap">
+    提示信息
+  </div>
+</div>
+
+<script>
+  /**
+   * 四个核心研学站点数据（严格配置约100字精准党课简介）
+   */
+  const STATIONS = [
+    {
+      id: 0,
+      step: "【第一站】",
+      title: "上海浦东展览馆",
+      subtitle: "精神坐标 · 浦东开发开放重要窗口",
+      tags: ["开发开放", "浦东精神", "初心使命"],
+      description: "上海浦东展览馆位于浦东核心区域，是展示浦东开发开放辉煌历程与新时代改革成就的重要窗口。馆内通过珍贵史料、实物模型与数字多媒体技术，全景呈现浦东从阡陌农田蝶变为现代化国际新城区的壮阔画卷，激励党员群众传承敢闯敢试、先行先试的浦东精神，勇担科技自立自强使命。",
+      iconSvg: `<svg class="w-10 h-10 text-amber-300" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 21h18M4 18h16M6 18V9m4 9V9m4 9V9m4 9V9M2 9l10-5 10 5M12 4V2"/></svg>`
+    },
+    {
+      id: 1,
+      step: "【第二站】",
+      title: "张江科学城",
+      subtitle: "科创引擎 · 全球影响力科创中心核心",
+      tags: ["国家实验室", "三大先导产业", "原始创新"],
+      description: "张江科学城是上海建设具有全球影响力科技创新中心的核心承载区。这里集聚了上海光源等一批国家重大科技基础设施，在集成电路、生物医药、人工智能三大先导产业持续突破。走进张江，既能感受原始创新的澎湃动能，更能深刻体会党建引领下科技工作者攻坚克难、服务国家战略的责任担当。",
+      iconSvg: `<svg class="w-10 h-10 text-sky-300" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 3v2m6-2v2M9 19v2m6-2v2M5 9H3m2 6H3m18-6h-2m2 6h-2M7 19h10a2 2 0 002-2V7a2 2 0 00-2-2H7a2 2 0 00-2 2v10a2 2 0 002 2zM9 9h6v6H9V9z"/></svg>`
+    },
+    {
+      id: 2,
+      step: "【第三站】",
+      title: "上海天文馆",
+      subtitle: "逐梦九天 · 全球最大规模天文科普殿堂",
+      tags: ["航天强国", "仰望星空", "临港新片区"],
+      description: "上海天文馆坐落于临港新片区，是全球建筑规模最大的天文馆。建筑以“三体”天体运行轨道为灵感，打造“家园”“宇宙”“征程”三大主题展区，生动演绎浩瀚星空奥秘与我国探月、探火等航天伟业。在这里开展科技党课，引导党员仰望星空、脚踏实地，汲取逐梦九天的奋进力量。",
+      iconSvg: `<svg class="w-10 h-10 text-purple-300" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-25 12 12)"/><circle cx="19" cy="8" r="1.5" fill="currentColor"/></svg>`
+    },
+    {
+      id: 3,
+      step: "【第四站】",
+      title: "中国航海博物馆",
+      subtitle: "向海图强 · 首个国家级航海主题博物馆",
+      tags: ["海洋强国", "丝路精神", "双帆地标"],
+      description: "中国航海博物馆是我国首个经国务院批准设立的国家级航海博物馆，标志性双帆造型寓意扬帆起航。馆内系统展现中华民族灿烂的航海历史、造船技艺与现代海洋科技成就。在此重温丝路精神与向海图强征程，激励广大党员科技工作者乘风破浪，为建设海洋强国贡献智慧与力量。",
+      iconSvg: `<svg class="w-10 h-10 text-cyan-300" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v13m0-13L6 15h6m0-12l5 12h-5M3 18c2 1.5 4 1.5 6 0s4-1.5 6 0 4 1.5 6 0"/></svg>`
+    }
+  ];
+
+  // 当前状态管理
+  let currentStationIndex = 0;
+  let checkedStations = new Set(); // 存储已点亮打卡的站点ID
+
+  // 尝试从本地缓存读取学习进度
+  try {
+    const saved = localStorage.getItem('pudong_party_map_checked');
+    if (saved) {
+      JSON.parse(saved).forEach(id => checkedStations.add(id));
+    }
+  } catch (e) {}
+
+  /**
+   * 打开指定站点详情弹窗
+   */
+  function openStationModal(index) {
+    currentStationIndex = index;
+    playClickSound();
+    renderStationModal();
+    const modal = document.getElementById('stationModal');
+    modal.classList.remove('modal-hidden');
+
+    // 高亮底部对应快捷按钮
+    document.querySelectorAll('.nav-pill').forEach((btn, idx) => {
+      if (idx === index) {
+        btn.classList.add('bg-sky-500/25', 'border-sky-400/60');
+      } else {
+        btn.classList.remove('bg-sky-500/25', 'border-sky-400/60');
+      }
+    });
+  }
+
+  /**
+   * 关闭站点详情弹窗
+   */
+  function closeStationModal() {
+    document.getElementById('stationModal').classList.add('modal-hidden');
+  }
+
+  function handleBackdropClick(e) {
+    if (e.target.id === 'stationModal') {
+      closeStationModal();
+    }
+  }
+
+  /**
+   * 上一站 / 下一站切换
+   */
+  function switchStation(delta) {
+    playClickSound();
+    currentStationIndex = (currentStationIndex + delta + STATIONS.length) % STATIONS.length;
+    renderStationModal();
+  }
+
+  /**
+   * 渲染弹窗内容
+   */
+  function renderStationModal() {
+    const data = STATIONS[currentStationIndex];
+    document.getElementById('modalStepTag').textContent = data.step;
+    document.getElementById('modalTitle').textContent = data.title;
+    document.getElementById('modalSubtitle').textContent = data.subtitle;
+    document.getElementById('modalIllustration').innerHTML = data.iconSvg;
+    document.getElementById('modalDesc').textContent = data.description;
+    document.getElementById('wordCountBadge').textContent = `${data.description.length}字`;
+    document.getElementById('modalIndexIndicator').textContent = `${currentStationIndex + 1} / ${STATIONS.length}`;
+
+    // 渲染标签
+    const tagsEl = document.getElementById('modalTags');
+    tagsEl.innerHTML = data.tags.map(t =>
+      `<span class="px-2 py-0.5 rounded bg-sky-400/15 border border-sky-400/30 text-[10px] text-sky-200"># ${t}</span>`
+    ).join('');
+
+    // 更新打卡按钮样式
+    const btn = document.getElementById('checkinActionBtn');
+    const isChecked = checkedStations.has(data.id);
+    if (isChecked) {
+      btn.className = "w-full py-3 rounded-xl font-bold text-sm tracking-wider flex items-center justify-center gap-2 transition active:scale-98 bg-emerald-600/30 border border-emerald-400/60 text-emerald-200";
+      btn.innerHTML = `<span>✓ 本站已打卡点亮（点击取消）</span>`;
+    } else {
+      btn.className = "w-full py-3 rounded-xl font-bold text-sm tracking-wider flex items-center justify-center gap-2 transition active:scale-98 bg-gradient-to-r from-red-600 via-red-500 to-amber-500 text-white shadow-[0_6px_20px_rgba(220,38,38,0.45)]";
+      btn.innerHTML = `<span>🚩 打卡点亮本站学习足迹</span>`;
+    }
+  }
+
+  /**
+   * 切换当前站点打卡状态
+   */
+  function toggleCheckinCurrent() {
+    const id = currentStationIndex;
+    if (checkedStations.has(id)) {
+      checkedStations.delete(id);
+      showToast(`已取消【${STATIONS[id].title}】打卡`);
+    } else {
+      checkedStations.add(id);
+      playSuccessSound();
+      showToast(`🎉 成功打卡【${STATIONS[id].title}】！`);
+    }
+
+    try {
+      localStorage.setItem('pudong_party_map_checked', JSON.stringify([...checkedStations]));
+    } catch (e) {}
+
+    updateProgressUI();
+    renderStationModal();
+
+    // 若全部4站均已打卡，自动弹出纪念徽章
+    if (checkedStations.size === STATIONS.length) {
+      setTimeout(() => {
+        closeStationModal();
+        openCertModal();
+      }, 650);
+    }
+  }
+
+  /**
+   * 同步更新顶部进度条与地图绿标状态
+   */
+  function updateProgressUI() {
+    document.getElementById('progressText').textContent = `${checkedStations.size}/${STATIONS.length}`;
+    STATIONS.forEach(s => {
+      const checkEl = document.getElementById(`check-${s.id}`);
+      const navBtn = document.getElementById(`nav-btn-${s.id}`);
+      if (checkedStations.has(s.id)) {
+        if (checkEl) checkEl.classList.remove('hidden');
+        if (navBtn) navBtn.classList.add('ring-1', 'ring-emerald-400/60');
+      } else {
+        if (checkEl) checkEl.classList.add('hidden');
+        if (navBtn) navBtn.classList.remove('ring-1', 'ring-emerald-400/60');
+      }
+    });
+  }
+
+  /**
+   * 打开学习进度/纪念徽章弹窗
+   */
+  function openCertModal() {
+    playClickSound();
+    const desc = document.getElementById('certStatusDesc');
+    if (checkedStations.size === STATIONS.length) {
+      desc.textContent = "恭喜您已完成全部 4 处浦东科创地标打卡学习！";
+    } else {
+      desc.textContent = `当前已点亮 ${checkedStations.size} / 4 个地标，点亮全部站点即可解锁完整研学成就！`;
+    }
+
+    STATIONS.forEach(s => {
+      const itemEl = document.getElementById(`cert-item-${s.id}`);
+      if (checkedStations.has(s.id)) {
+        itemEl.textContent = "已点亮 ✓";
+        itemEl.className = "font-bold text-emerald-400";
+      } else {
+        itemEl.textContent = "待打卡";
+        itemEl.className = "font-medium text-slate-400";
+      }
+    });
+
+    document.getElementById('certModal').classList.remove('modal-hidden');
+  }
+
+  function closeCertModal() {
+    document.getElementById('certModal').classList.add('modal-hidden');
+  }
+
+  /**
+   * 轻提示框
+   */
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toastMsg');
+    el.textContent = msg;
+    el.style.opacity = '1';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      el.style.opacity = '0';
+    }, 2000);
+  }
+
+  /**
+   * Web Audio API 纯前端合成科技交互音效（无外部音频依赖，微信内秒响）
+   */
+  let audioEnabled = true;
+  let audioCtx = null;
+
+  function ensureAudioCtx() {
+    if (!audioCtx) {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (AudioContext) audioCtx = new AudioContext();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+  }
+
+  function toggleAudio() {
+    audioEnabled = !audioEnabled;
+    const eq = document.getElementById('eqIcon');
+    const label = document.getElementById('audioLabel');
+    if (audioEnabled) {
+      ensureAudioCtx();
+      playClickSound();
+      eq.classList.add('eq-playing');
+      label.textContent = '音效开';
+      showToast('已开启全息交互音效');
+    } else {
+      eq.classList.remove('eq-playing');
+      label.textContent = '静音';
+      showToast('已关闭交互音效');
+    }
+  }
+
+  function playClickSound() {
+    if (!audioEnabled) return;
+    try {
+      ensureAudioCtx();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(680, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(1120, audioCtx.currentTime + 0.08);
+      gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.08);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.08);
+    } catch (e) {}
+  }
+
+  function playSuccessSound() {
+    if (!audioEnabled) return;
+    try {
+      ensureAudioCtx();
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((freq, i) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        const t = audioCtx.currentTime + i * 0.07;
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(0.09, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(t);
+        osc.stop(t + 0.18);
+      });
+    } catch (e) {}
+  }
+
+  /**
+   * 背景二进制数字流与星光粒子动态 Canvas（还原原图数字科技氛围）
+   */
+  function initBgParticles() {
+    const canvas = document.getElementById('bgCanvas');
+    const ctx = canvas.getContext('2d');
+    let width, height;
+
+    function resize() {
+      width = canvas.width = canvas.offsetWidth;
+      height = canvas.height = canvas.offsetHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // 二进制数字流列
+    const streams = Array.from({ length: 16 }, () => ({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      speed: 0.4 + Math.random() * 0.8,
+      chars: Array.from({ length: 8 }, () => (Math.random() > 0.5 ? '1' : '0')),
+      opacity: 0.08 + Math.random() * 0.16
+    }));
+
+    // 漂浮星尘粒子
+    const stars = Array.from({ length: 36 }, () => ({
+      x: Math.random() * width,
+      y: Math.random() * height,
+      r: 0.8 + Math.random() * 1.8,
+      alpha: 0.2 + Math.random() * 0.7,
+      delta: (Math.random() - 0.5) * 0.02
+    }));
+
+    function animate() {
+      ctx.clearRect(0, 0, width, height);
+
+      // 绘制星尘
+      stars.forEach(s => {
+        s.alpha += s.delta;
+        if (s.alpha <= 0.15 || s.alpha >= 0.9) s.delta *= -1;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(186, 230, 253, ${s.alpha})`;
+        ctx.fill();
+      });
+
+      // 绘制二进制数字流
+      ctx.font = '10px monospace';
+      streams.forEach(st => {
+        st.y += st.speed;
+        if (st.y > height + 80) {
+          st.y = -80;
+          st.x = Math.random() * width;
+        }
+        st.chars.forEach((ch, idx) => {
+          ctx.fillStyle = `rgba(125, 211, 252, ${st.opacity * (1 - idx / st.chars.length)})`;
+          ctx.fillText(ch, st.x, st.y - idx * 13);
+        });
+      });
+
+      requestAnimationFrame(animate);
+    }
+    animate();
+  }
+
+  window.onload = function () {
+    updateProgressUI();
+    initBgParticles();
+  };
+</script>
+</body>
+</html>
